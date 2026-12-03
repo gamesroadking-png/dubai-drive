@@ -29,9 +29,13 @@ canvas{display:block}
 <div class="btn sm" id="bH" style="right:240px;width:70px;height:70px">HORN</div>
 <div class="btn sm" id="bC" style="top:10px;bottom:auto;left:20px;width:74px;height:44px;border-radius:12px;font-size:14px">CAM</div>
 <div class="btn sm" id="bP" style="top:10px;bottom:auto;left:104px;width:74px;height:44px;border-radius:12px;font-size:14px">COLOR</div>
+<div class="btn sm" id="bK" style="top:10px;bottom:auto;left:188px;width:74px;height:44px;border-radius:12px;font-size:14px">CAR</div>
+<div id="cname" style="position:fixed;top:56px;right:16px;color:#fff;font-size:15px;text-shadow:0 0 5px #000"></div>
 <div id="start"><h1>Dubai Drive</h1><div>TAP TO START</div></div>
 <div id="err">Internet on karke ek baar kholiye</div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="cars.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(function () {});
@@ -228,6 +232,8 @@ if ('serviceWorker' in navigator) {
   var carRoot = new THREE.Group();
   var carBody = new THREE.Group();
   carRoot.add(carBody);
+  var classic = new THREE.Group();
+  carBody.add(classic);
   var paint = new THREE.MeshPhysicalMaterial({ color: 0xb30f1c, metalness: 0.8, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 });
   var glass = new THREE.MeshStandardMaterial({ color: 0x0b1622, metalness: 0.95, roughness: 0.05 });
   var dark = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.6, metalness: 0.2 });
@@ -248,7 +254,7 @@ if ('serviceWorker' in navigator) {
   function part(geo, mat, x, y, z) {
     var p = new THREE.Mesh(geo, mat);
     p.position.set(x, y, z); p.castShadow = true;
-    carBody.add(p); return p;
+    classic.add(p); return p;
   }
   part(profile([[-2.25, 0.38], [2.2, 0.38], [2.3, 0.62], [2.1, 0.82], [1.2, 0.98], [-1.6, 1.0], [-2.2, 0.98], [-2.3, 0.7]], 1.76, 0.1), paint, 0, 0, 0);
   part(profile([[1.15, 0.98], [0.45, 1.42], [-0.85, 1.44], [-1.55, 1.0]], 1.45, 0.05), glass, 0, 0, 0);
@@ -281,7 +287,7 @@ if ('serviceWorker' in navigator) {
   [[-0.98, 1.4, 1], [0.98, 1.4, 1], [-0.98, -1.4, 0], [0.98, -1.4, 0]].forEach(function (w) {
     var arch = new THREE.Mesh(archGeo, dark);
     arch.position.set(w[0] > 0 ? 0.99 : -0.99, 0.43, w[1]);
-    carBody.add(arch);
+    classic.add(arch);
     var piv = new THREE.Group();
     piv.position.set(w[0], 0.43, w[1]);
     var wh = new THREE.Mesh(wgeo, tire); wh.castShadow = true;
@@ -291,12 +297,61 @@ if ('serviceWorker' in navigator) {
       sp.rotation.x = a * Math.PI / 3;
       wh.add(sp);
     }
-    piv.add(wh); carBody.add(piv);
+    piv.add(wh); classic.add(piv);
     wheels.push(wh);
     if (w[2]) pivots.push(piv);
   });
   scene.add(carRoot);
   carRoot.scale.setScalar(1.15);
+
+  var carList = ['classic', 'sedan-sports', 'hatchback-sports', 'race', 'race-future', 'sedan', 'suv-luxury', 'taxi', 'police'];
+  var carIdx = 0, curCar = 'classic';
+  var glbGroups = {};
+  var activeFront = pivots, activeSpin = wheels;
+  var cname = document.getElementById('cname');
+  function loadGlb(name, done) {
+    try {
+      if (!window.CARS || !THREE.GLTFLoader || !window.CARS[name]) { done(false); return; }
+      var bin = atob(window.CARS[name]);
+      var u = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      new THREE.GLTFLoader().parse(u.buffer, '', function (gltf) {
+        var g = gltf.scene;
+        g.scale.setScalar(1.75);
+        var fw = [], aw = [];
+        g.traverse(function (o) {
+          if (o.isMesh) {
+            o.castShadow = true;
+            if (o.material) { o.material.metalness = 0.1; o.material.roughness = 0.55; }
+          }
+          if (o.name && o.name.indexOf('wheel') === 0) {
+            o.rotation.order = 'YXZ';
+            aw.push(o);
+            if (o.name.indexOf('front') > -1) fw.push(o);
+          }
+        });
+        g.userData.fw = fw; g.userData.aw = aw;
+        carBody.add(g);
+        glbGroups[name] = g;
+        done(true);
+      }, function () { done(false); });
+    } catch (e) { done(false); }
+  }
+  function applyCar(name) {
+    curCar = name;
+    classic.visible = (name === 'classic');
+    for (var k in glbGroups) glbGroups[k].visible = (k === name);
+    if (name === 'classic') { activeFront = pivots; activeSpin = wheels; }
+    else { activeFront = glbGroups[name].userData.fw; activeSpin = glbGroups[name].userData.aw; }
+    cname.textContent = name;
+  }
+  function setCar(name) {
+    if (name === 'classic' || glbGroups[name]) { applyCar(name); return; }
+    loadGlb(name, function (ok) {
+      if (ok) applyCar(name);
+      else { carIdx = 0; applyCar('classic'); }
+    });
+  }
 
   /* controls */
   var keys = { L: 0, R: 0, G: 0, B: 0, H: 0 };
@@ -342,13 +397,26 @@ if ('serviceWorker' in navigator) {
   document.getElementById('bC').addEventListener('pointerdown', function (e) {
     e.preventDefault(); camMode = (camMode + 1) % camSets.length;
   });
+  var carTints = [0xffffff, 0xffd2d2, 0xd2e4ff, 0xd2ffd8, 0xfff0b8];
+  var tintIdx = 0;
   document.getElementById('bP').addEventListener('pointerdown', function (e) {
-    e.preventDefault(); colorIdx = (colorIdx + 1) % colors.length; paint.color.setHex(colors[colorIdx]);
+    e.preventDefault();
+    if (curCar === 'classic') {
+      colorIdx = (colorIdx + 1) % colors.length; paint.color.setHex(colors[colorIdx]);
+    } else {
+      tintIdx = (tintIdx + 1) % carTints.length;
+      glbGroups[curCar].traverse(function (o) { if (o.isMesh && o.material) o.material.color.setHex(carTints[tintIdx]); });
+    }
+  });
+  document.getElementById('bK').addEventListener('pointerdown', function (e) {
+    e.preventDefault(); carIdx = (carIdx + 1) % carList.length; setCar(carList[carIdx]);
   });
   var kmap = { ArrowLeft: 'L', a: 'L', ArrowRight: 'R', d: 'R', ArrowUp: 'G', w: 'G', ArrowDown: 'B', s: 'B', ' ': 'H' };
   addEventListener('keydown', function (e) { var k = kmap[e.key]; if (k) { keys[k] = 1; if (k === 'H') hornOn(); } });
   addEventListener('keyup', function (e) { var k = kmap[e.key]; if (k) { keys[k] = 0; if (k === 'H') hornOff(); } });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  carIdx = 1; setCar('sedan-sports');
 
   var running = false;
   document.getElementById('start').addEventListener('pointerdown', function () {
@@ -382,8 +450,8 @@ if ('serviceWorker' in navigator) {
     carRoot.rotation.y = st.th;
     carBody.rotation.z = -st.steer * st.v * 0.0025;
     carBody.rotation.x = st.pitch;
-    for (var i = 0; i < pivots.length; i++) pivots[i].rotation.y = ang;
-    for (var k = 0; k < wheels.length; k++) wheels[k].rotation.x = st.spin;
+    for (var i = 0; i < activeFront.length; i++) activeFront[i].rotation.y = ang;
+    for (var k = 0; k < activeSpin.length; k++) activeSpin[k].rotation.x = st.spin;
     lightR.emissiveIntensity = keys.B ? 3.5 : 1.2;
     if (ac) {
       var sp = Math.abs(st.v);
