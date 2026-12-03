@@ -39,23 +39,26 @@ if ('serviceWorker' in navigator) {
     document.getElementById('err').style.display = 'block';
     return;
   }
+  if (THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
   var W = innerWidth, H = innerHeight;
   var renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.setSize(W, H);
   renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   document.body.appendChild(renderer.domElement);
 
   var scene = new THREE.Scene();
   var camera = new THREE.PerspectiveCamera(60, W / H, 0.5, 1500);
-  scene.fog = new THREE.Fog(0xcfe6ff, 150, 420);
+  scene.fog = new THREE.Fog(0xd6e8fa, 150, 420);
 
   function skyMesh(R) {
     var g = new THREE.SphereGeometry(R, 32, 16);
     var pos = g.attributes.position, cols = [];
-    var top = new THREE.Color(0x2f86e8), hor = new THREE.Color(0xcfe6ff), bot = new THREE.Color(0xd8b78a);
+    var top = new THREE.Color(0x2f86e8), hor = new THREE.Color(0xd6e8fa), bot = new THREE.Color(0xd8b78a);
     for (var i = 0; i < pos.count; i++) {
       var y = pos.getY(i) / R, c = new THREE.Color();
       if (y > 0) c.copy(hor).lerp(top, Math.pow(y, 0.6));
@@ -63,7 +66,7 @@ if ('serviceWorker' in navigator) {
       cols.push(c.r, c.g, c.b);
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-    return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+    return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
   }
   var sky = skyMesh(500);
   scene.add(sky);
@@ -72,8 +75,8 @@ if ('serviceWorker' in navigator) {
   var pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(envScene).texture;
 
-  scene.add(new THREE.HemisphereLight(0xcfe6ff, 0xc9a36b, 0.55));
-  var sun = new THREE.DirectionalLight(0xfff2d6, 1.5);
+  scene.add(new THREE.HemisphereLight(0xd6e8fa, 0xc9a36b, 0.9));
+  var sun = new THREE.DirectionalLight(0xfff2d6, 2.2);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.camera.left = -40; sun.shadow.camera.right = 40;
@@ -81,6 +84,11 @@ if ('serviceWorker' in navigator) {
   sun.shadow.camera.near = 1; sun.shadow.camera.far = 300;
   sun.shadow.bias = -0.0005;
   scene.add(sun); scene.add(sun.target);
+
+  var sunDir = new THREE.Vector3(70, 110, 50).normalize();
+  var sunDisc = new THREE.Mesh(new THREE.CircleGeometry(26, 32), new THREE.MeshBasicMaterial({ color: 0xfff6d8, fog: false, toneMapped: false, depthWrite: false }));
+  var sunGlow = new THREE.Mesh(new THREE.CircleGeometry(110, 32), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.28, fog: false, toneMapped: false, depthWrite: false }));
+  scene.add(sunDisc); scene.add(sunGlow);
 
   /* ground with roads */
   var cv = document.createElement('canvas');
@@ -96,6 +104,12 @@ if ('serviceWorker' in navigator) {
   cx.fillStyle = '#2b2d31';
   cx.fillRect(0, 0, r, 512); cx.fillRect(512 - r, 0, r, 512);
   cx.fillRect(0, 0, 512, r); cx.fillRect(0, 512 - r, 512, r);
+  for (var q = 0; q < 2500; q++) {
+    var u = 30 + Math.floor(Math.random() * 30);
+    cx.fillStyle = 'rgb(' + u + ',' + u + ',' + (u + 4) + ')';
+    cx.fillRect(Math.random() * r, Math.random() * 512, 2, 2);
+    cx.fillRect(512 - r + Math.random() * r, Math.random() * 512, 2, 2);
+  }
   cx.fillStyle = '#dddddd';
   cx.fillRect(r - 2, 0, 2, 512); cx.fillRect(512 - r, 0, 2, 512);
   cx.fillRect(0, r - 2, 512, 2); cx.fillRect(0, 512 - r, 512, 2);
@@ -127,8 +141,8 @@ if ('serviceWorker' in navigator) {
   var wc = document.createElement('canvas');
   wc.width = wc.height = 64;
   var wx = wc.getContext('2d');
-  wx.fillStyle = '#223344'; wx.fillRect(0, 0, 64, 64);
-  wx.fillStyle = '#8fb4d9';
+  wx.fillStyle = '#1d2c3d'; wx.fillRect(0, 0, 64, 64);
+  wx.fillStyle = '#7fa8d4';
   for (var yy = 4; yy < 64; yy += 16) for (var xx = 4; xx < 64; xx += 16) wx.fillRect(xx, yy, 10, 10);
   var winTex = new THREE.CanvasTexture(wc);
   winTex.wrapS = winTex.wrapT = THREE.RepeatWrapping;
@@ -144,10 +158,44 @@ if ('serviceWorker' in navigator) {
     m.userData.cx = 99999; m.userData.cz = 99999;
     scene.add(m); bl.push(m);
   }
+
+  /* palm trees (instanced) */
+  var PALMS = RING * RING * 4;
+  var trunkGeo = new THREE.CylinderGeometry(0.18, 0.32, 9, 8);
+  trunkGeo.translate(0, 4.5, 0);
+  var leafGeo = new THREE.BoxGeometry(0.8, 0.06, 4.2);
+  leafGeo.translate(0, 0, 2.1);
+  var trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: 0x7a5c3a, roughness: 0.9 }), PALMS);
+  var leaves = new THREE.InstancedMesh(leafGeo, new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 0.8, side: THREE.DoubleSide }), PALMS * 6);
+  trunks.frustumCulled = false; leaves.frustumCulled = false;
+  scene.add(trunks); scene.add(leaves);
+  var dummy = new THREE.Object3D();
+  var palmOff = [[11, 11], [69, 11], [11, 69], [69, 69]];
+  function setPalms(slot, cx, cz) {
+    for (var p = 0; p < 4; p++) {
+      var idx = slot * 4 + p;
+      var px = cx * CELL + palmOff[p][0], pz = cz * CELL + palmOff[p][1];
+      var sy = 0.8 + rnd(cx, cz, 10 + p) * 0.45;
+      dummy.position.set(px, 0, pz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, sy, 1);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(idx, dummy.matrix);
+      for (var k = 0; k < 6; k++) {
+        dummy.position.set(px, 9 * sy, pz);
+        dummy.rotation.set(0.35 + rnd(cx, cz, 20 + k) * 0.3, k * Math.PI / 3 + rnd(cx, cz, 30 + p), 0, 'YXZ');
+        dummy.scale.set(sy, sy, sy);
+        dummy.updateMatrix();
+        leaves.setMatrixAt(idx * 6 + k, dummy.matrix);
+      }
+    }
+  }
   function updateBuildings(px, pz) {
     var ccx = Math.floor(px / CELL), ccz = Math.floor(pz / CELL);
+    var changed = false;
     for (var i = 0; i < RING; i++) for (var j = 0; j < RING; j++) {
-      var m = bl[i * RING + j];
+      var slot = i * RING + j;
+      var m = bl[slot];
       var cx = Math.round((ccx - i) / RING) * RING + i;
       var cz = Math.round((ccz - j) / RING) * RING + j;
       if (m.userData.cx !== cx || m.userData.cz !== cz) {
@@ -157,7 +205,13 @@ if ('serviceWorker' in navigator) {
         m.position.set(cx * CELL + 40, 0, cz * CELL + 40);
         m.scale.set(b.w, b.h, b.d);
         m.material.map.repeat.set(Math.max(b.w, b.d) / 8, b.h / 8);
+        setPalms(slot, cx, cz);
+        changed = true;
       }
+    }
+    if (changed) {
+      trunks.instanceMatrix.needsUpdate = true;
+      leaves.instanceMatrix.needsUpdate = true;
     }
   }
   function hit(x, z) {
@@ -172,36 +226,59 @@ if ('serviceWorker' in navigator) {
   var carRoot = new THREE.Group();
   var carBody = new THREE.Group();
   carRoot.add(carBody);
-  var paint = new THREE.MeshStandardMaterial({ color: 0xc1121f, metalness: 0.85, roughness: 0.22 });
-  var glass = new THREE.MeshStandardMaterial({ color: 0x0a1a2a, metalness: 0.9, roughness: 0.08 });
+  var paint = new THREE.MeshPhysicalMaterial({ color: 0xb30f1c, metalness: 0.8, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 });
+  var glass = new THREE.MeshStandardMaterial({ color: 0x0b1622, metalness: 0.95, roughness: 0.05 });
   var dark = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.6, metalness: 0.2 });
-  var lightW = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffee, emissiveIntensity: 1.2 });
+  var tire = new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.9, metalness: 0 });
+  var chrome = new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 1, roughness: 0.15 });
+  var lightW = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffee, emissiveIntensity: 1.5 });
   var lightR = new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xff0000, emissiveIntensity: 1.2 });
+  function profile(pts, depth, bevel) {
+    var sh = new THREE.Shape();
+    sh.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]);
+    sh.closePath();
+    var g = new THREE.ExtrudeGeometry(sh, { depth: depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, steps: 1 });
+    g.rotateY(-Math.PI / 2);
+    g.translate(depth / 2, 0, 0);
+    return g;
+  }
   function part(geo, mat, x, y, z) {
     var p = new THREE.Mesh(geo, mat);
     p.position.set(x, y, z); p.castShadow = true;
     carBody.add(p); return p;
   }
-  part(new THREE.BoxGeometry(2, 0.55, 4.4), paint, 0, 0.7, 0);
-  part(new THREE.BoxGeometry(1.7, 0.5, 2.1), glass, 0, 1.2, -0.25);
-  part(new THREE.BoxGeometry(1.6, 0.08, 1.7), paint, 0, 1.49, -0.25);
-  part(new THREE.BoxGeometry(2.02, 0.2, 4.45), dark, 0, 0.42, 0);
-  part(new THREE.BoxGeometry(1.9, 0.06, 0.45), paint, 0, 1.35, -2.0);
-  part(new THREE.BoxGeometry(0.08, 0.3, 0.08), dark, -0.7, 1.15, -2.0);
-  part(new THREE.BoxGeometry(0.08, 0.3, 0.08), dark, 0.7, 1.15, -2.0);
-  part(new THREE.BoxGeometry(0.5, 0.15, 0.08), lightW, -0.7, 0.75, 2.2);
-  part(new THREE.BoxGeometry(0.5, 0.15, 0.08), lightW, 0.7, 0.75, 2.2);
-  part(new THREE.BoxGeometry(0.5, 0.15, 0.08), lightR, -0.7, 0.8, -2.2);
-  part(new THREE.BoxGeometry(0.5, 0.15, 0.08), lightR, 0.7, 0.8, -2.2);
+  part(profile([[-2.25, 0.38], [2.2, 0.38], [2.3, 0.62], [2.1, 0.82], [1.2, 0.98], [-1.6, 1.0], [-2.2, 0.98], [-2.3, 0.7]], 1.76, 0.1), paint, 0, 0, 0);
+  part(profile([[1.15, 0.98], [0.45, 1.42], [-0.85, 1.44], [-1.55, 1.0]], 1.45, 0.05), glass, 0, 0, 0);
+  part(new THREE.BoxGeometry(1.5, 0.05, 1.3), paint, 0, 1.47, -0.2);
+  part(new THREE.BoxGeometry(1.8, 0.1, 4.4), dark, 0, 0.4, 0);
+  part(new THREE.BoxGeometry(1.2, 0.18, 0.06), dark, 0, 0.55, 2.4);
+  part(new THREE.BoxGeometry(1.9, 0.06, 0.45), paint, 0, 1.3, -2.0);
+  part(new THREE.BoxGeometry(0.08, 0.3, 0.08), dark, -0.7, 1.12, -2.0);
+  part(new THREE.BoxGeometry(0.08, 0.3, 0.08), dark, 0.7, 1.12, -2.0);
+  part(new THREE.BoxGeometry(0.5, 0.14, 0.1), lightW, -0.65, 0.74, 2.32);
+  part(new THREE.BoxGeometry(0.5, 0.14, 0.1), lightW, 0.65, 0.74, 2.32);
+  part(new THREE.BoxGeometry(0.55, 0.14, 0.1), lightR, -0.62, 0.82, -2.42);
+  part(new THREE.BoxGeometry(0.55, 0.14, 0.1), lightR, 0.62, 0.82, -2.42);
+  part(new THREE.BoxGeometry(0.12, 0.1, 0.22), paint, -1.0, 1.08, 0.85);
+  part(new THREE.BoxGeometry(0.12, 0.1, 0.22), paint, 1.0, 1.08, 0.85);
+  var exg = new THREE.CylinderGeometry(0.07, 0.07, 0.25, 10); exg.rotateX(Math.PI / 2);
+  part(exg, chrome, -0.5, 0.45, -2.38);
+  part(exg, chrome, 0.5, 0.45, -2.38);
   var wheels = [], pivots = [];
-  var wgeo = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 20); wgeo.rotateZ(Math.PI / 2);
-  var rgeo = new THREE.CylinderGeometry(0.26, 0.26, 0.34, 12); rgeo.rotateZ(Math.PI / 2);
-  var rimMat = new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 1, roughness: 0.2 });
-  [[-1.02, 1.4, 1], [1.02, 1.4, 1], [-1.02, -1.4, 0], [1.02, -1.4, 0]].forEach(function (w) {
+  var wgeo = new THREE.CylinderGeometry(0.43, 0.43, 0.34, 24); wgeo.rotateZ(Math.PI / 2);
+  var rgeo = new THREE.CylinderGeometry(0.28, 0.28, 0.36, 16); rgeo.rotateZ(Math.PI / 2);
+  var sgeo = new THREE.BoxGeometry(0.37, 0.05, 0.5);
+  [[-0.98, 1.4, 1], [0.98, 1.4, 1], [-0.98, -1.4, 0], [0.98, -1.4, 0]].forEach(function (w) {
     var piv = new THREE.Group();
-    piv.position.set(w[0], 0.42, w[1]);
-    var wh = new THREE.Mesh(wgeo, dark); wh.castShadow = true;
-    wh.add(new THREE.Mesh(rgeo, rimMat));
+    piv.position.set(w[0], 0.43, w[1]);
+    var wh = new THREE.Mesh(wgeo, tire); wh.castShadow = true;
+    wh.add(new THREE.Mesh(rgeo, chrome));
+    for (var a = 0; a < 3; a++) {
+      var sp = new THREE.Mesh(sgeo, dark);
+      sp.rotation.x = a * Math.PI / 3;
+      wh.add(sp);
+    }
     piv.add(wh); carBody.add(piv);
     wheels.push(wh);
     if (w[2]) pivots.push(piv);
@@ -276,7 +353,7 @@ if ('serviceWorker' in navigator) {
     var nx = st.x + Math.sin(st.th) * st.v * dt;
     var nz = st.z + Math.cos(st.th) * st.v * dt;
     if (hit(nx, nz)) { st.v *= -0.3; } else { st.x = nx; st.z = nz; }
-    st.spin += st.v * dt / 0.42;
+    st.spin += st.v * dt / 0.43;
     st.pitch += ((-acc * 0.0015) - st.pitch) * Math.min(1, dt * 6);
     carRoot.position.set(st.x, 0, st.z);
     carRoot.rotation.y = st.th;
@@ -284,6 +361,7 @@ if ('serviceWorker' in navigator) {
     carBody.rotation.x = st.pitch;
     for (var i = 0; i < pivots.length; i++) pivots[i].rotation.y = ang;
     for (var k = 0; k < wheels.length; k++) wheels[k].rotation.x = st.spin;
+    lightR.emissiveIntensity = keys.B ? 3.5 : 1.2;
     if (ac) {
       var sp = Math.abs(st.v);
       eng.frequency.value = 40 + sp * 2.6 + (keys.G ? 12 : 0);
@@ -296,6 +374,7 @@ if ('serviceWorker' in navigator) {
   var camPos = new THREE.Vector3(0, 4, -9);
   camera.position.copy(camPos);
   var last = performance.now();
+  var sp3 = new THREE.Vector3();
   function loop(now) {
     requestAnimationFrame(loop);
     var dt = Math.min(0.05, (now - last) / 1000);
@@ -309,6 +388,10 @@ if ('serviceWorker' in navigator) {
     camera.fov = 60 + Math.min(15, Math.abs(st.v) * 0.25);
     camera.updateProjectionMatrix();
     sky.position.copy(camera.position);
+    sp3.copy(sunDir).multiplyScalar(450).add(camera.position);
+    sunDisc.position.copy(sp3); sunDisc.lookAt(camera.position);
+    sp3.copy(sunDir).multiplyScalar(445).add(camera.position);
+    sunGlow.position.copy(sp3); sunGlow.lookAt(camera.position);
     ground.position.set(Math.round(st.x / 80) * 80, 0, Math.round(st.z / 80) * 80);
     sun.position.set(st.x + 70, 110, st.z + 50);
     sun.target.position.set(st.x, 0, st.z);
