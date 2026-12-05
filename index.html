@@ -20,13 +20,16 @@ p{margin:4px 0}
 .btn:disabled{opacity:.6}
 #hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;font-size:24px;font-weight:700;text-shadow:0 2px 6px #000}
 #ctl{position:absolute;inset:0;pointer-events:none}
-#wheel{position:absolute;left:3%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:min(36vh,170px);height:min(36vh,170px);pointer-events:auto}
+#wheel{position:absolute;left:3%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:min(46vh,220px);height:min(46vh,220px);pointer-events:auto}
 #wi{width:100%;height:100%}
 .ped{position:absolute;pointer-events:auto;font:700 22px Rajdhani,"Noto Sans Devanagari",sans-serif;color:#fff;border:3px solid #fff;border-radius:16px;opacity:.85}
 .ped.d{opacity:1;transform:scale(.94)}
 #bgas{right:3%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:min(26vh,120px);height:min(34vh,150px);background:#16a34a}
 #bbrake{right:calc(3% + min(26vh,120px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:min(24vh,110px);height:min(24vh,110px);background:#dc2626}
 #bhorn{right:3%;bottom:calc(env(safe-area-inset-bottom,0px) + min(34vh,150px) + 26px);width:64px;height:48px;background:#2563eb;border-radius:12px}
+#bl,#br{bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:min(24vh,110px);height:min(30vh,135px);background:rgba(24,14,44,.72);border-color:var(--gold);color:var(--gold);font-size:46px;text-shadow:0 0 12px var(--gold)}
+#bl{left:3%}
+#br{left:calc(3% + min(24vh,110px) + 14px)}
 #cars{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .car{background:rgba(255,255,255,.08);border:2px solid transparent;border-radius:12px;padding:8px 12px;width:150px}
 .car.on{border-color:var(--teal)}
@@ -41,10 +44,10 @@ p{margin:4px 0}
 <div id="zn"></div>
 <div id="ctl" hidden>
  <div id="wheel"><div id="wi"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#1b1b24" stroke-width="12"/><circle cx="50" cy="50" r="42" fill="none" stroke="#f5b942" stroke-width="2.5"/><path d="M50 50 L12 58 M50 50 L88 58 M50 50 L50 88" stroke="#1b1b24" stroke-width="7" stroke-linecap="round"/><rect x="45" y="5" width="10" height="9" fill="#dc2626"/><circle cx="50" cy="50" r="9" fill="#f5b942"/></svg></div></div>
- <button class="ped" id="bhorn">📣</button><button class="ped" id="bbrake">ब्रेक</button><button class="ped" id="bgas">रेस</button>
+ <button class="ped" id="bl" hidden>◀</button><button class="ped" id="br" hidden>▶</button><button class="ped" id="bhorn">📣</button><button class="ped" id="bbrake">ब्रेक</button><button class="ped" id="bgas">रेस</button>
 </div>
 <div id="menu" class="ov" hidden><h1>DUBAI DRIVE</h1><p>सुनहरी शाम में दुबई की सड़कों पर रेस</p>
- <div><button class="btn" id="play">खेलो</button><button class="btn alt" id="gar">गैराज</button><button class="btn alt" id="fs">फुलस्क्रीन</button></div><p id="mc"></p></div>
+ <div><button class="btn" id="play">खेलो</button><button class="btn alt" id="gar">गैराज</button><button class="btn alt" id="fs">फुलस्क्रीन</button><button class="btn alt" id="ctlb"></button></div><p id="mc"></p></div>
 <div id="garage" class="ov" hidden><div class="box"><h2>गैराज <span id="gc"></span></h2><div id="cars"></div><button class="btn" id="gb">वापस</button></div></div>
 <div id="over" class="ov" hidden><div class="box"><h2>गेम ओवर</h2><div id="ov"></div><button class="btn" id="again">फिर खेलो</button><button class="btn alt" id="tomenu">मेन्यू</button></div></div>
 <div id="ad" class="ov" hidden><p>विज्ञापन</p><div id="adbox">यहाँ असली विज्ञापन आएगा</div><button class="btn" id="adbtn" disabled>4</button></div>
@@ -208,6 +211,10 @@ wh.addEventListener('pointermove',e=>{if(held===e.pointerId)setAng(e)});
 ['pointerup','pointercancel'].forEach(n=>wh.addEventListener(n,e=>{if(held===e.pointerId)held=null}));
 function bind(id,k){const b=$(id);b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);K[k]=1;b.classList.add('d')});['pointerup','pointercancel'].forEach(n=>b.addEventListener(n,()=>{K[k]=0;b.classList.remove('d')}))}
 bind('bgas','gas');bind('bbrake','brake');bind('bhorn','horn');
+function bindK(id,k){const b=$(id);b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);KB[k]=1;b.classList.add('d')});['pointerup','pointercancel'].forEach(n=>b.addEventListener(n,()=>{KB[k]=0;b.classList.remove('d')}))}
+bindK('bl','l');bindK('br','r');
+function applyCtl(){const b=S.ctl==='btn';$('wheel').hidden=b;$('bl').hidden=$('br').hidden=!b;$('ctlb').textContent='स्टीयरिंग: '+(b?'बटन ◀ ▶':'चक्का');KB.l=KB.r=0}
+$('ctlb').onclick=()=>{S.ctl=S.ctl==='btn'?'wheel':'btn';save();applyCtl()};applyCtl();
 const km={ArrowUp:['gas'],w:['gas'],ArrowDown:['brake'],s:['brake'],' ':['brake'],h:['horn']};
 addEventListener('keydown',e=>{if(km[e.key])K[km[e.key][0]]=1;if(e.key==='ArrowLeft'||e.key==='a')KB.l=1;if(e.key==='ArrowRight'||e.key==='d')KB.r=1});
 addEventListener('keyup',e=>{if(km[e.key])K[km[e.key][0]]=0;if(e.key==='ArrowLeft'||e.key==='a')KB.l=0;if(e.key==='ArrowRight'||e.key==='d')KB.r=0});
