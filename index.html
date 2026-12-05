@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Dubai Game</title>
+<title>Dubai Drive</title>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2b1b4d"><link rel="icon" href="icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -41,7 +41,7 @@ p{margin:4px 0}
  <div id="wheel"><div id="wi"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#1b1b24" stroke-width="12"/><circle cx="50" cy="50" r="42" fill="none" stroke="#f5b942" stroke-width="2.5"/><path d="M50 50 L12 58 M50 50 L88 58 M50 50 L50 88" stroke="#1b1b24" stroke-width="7" stroke-linecap="round"/><rect x="45" y="5" width="10" height="9" fill="#dc2626"/><circle cx="50" cy="50" r="9" fill="#f5b942"/></svg></div></div>
  <button class="ped" id="bhorn">📣</button><button class="ped" id="bbrake">ब्रेक</button><button class="ped" id="bgas">रेस</button>
 </div>
-<div id="menu" class="ov" hidden><h1>DUBAI GAME</h1><p>सुनहरी शाम में दुबई की सड़कों पर रेस</p>
+<div id="menu" class="ov" hidden><h1>DUBAI DRIVE</h1><p>सुनहरी शाम में दुबई की सड़कों पर रेस</p>
  <div><button class="btn" id="play">खेलो</button><button class="btn alt" id="gar">गैराज</button><button class="btn alt" id="fs">फुलस्क्रीन</button></div><p id="mc"></p></div>
 <div id="garage" class="ov" hidden><div class="box"><h2>गैराज <span id="gc"></span></h2><div id="cars"></div><button class="btn" id="gb">वापस</button></div></div>
 <div id="over" class="ov" hidden><div class="box"><h2>गेम ओवर</h2><div id="ov"></div><button class="btn" id="again">फिर खेलो</button><button class="btn alt" id="tomenu">मेन्यू</button></div></div>
@@ -147,7 +147,8 @@ function start(){audio();setCar();const c=CARS[S.sel];G={on:true,z:0,x:0,v:0,dis
 function over(){G.on=false;K.gas=K.brake=K.horn=0;tone(140,.6,'sawtooth',.35,30);
  const bonus=Math.floor(G.dist/200),d=Math.floor(G.dist);S.coins+=G.earn+bonus;S.best=Math.max(S.best||0,d);save();
  $('ov').innerHTML='<p>दूरी: '+d+' m</p><p>सिक्के: '+G.earn+' + बोनस '+bonus+'</p><p>कुल 🪙 '+S.coins+'</p>';
- showAd(()=>show('over'))}
+ S.overs=(S.overs||0)+1;save();
+ if(S.overs%3===0)showAd(()=>show('over'));else show('over')}
 // Ad hook: replace #adbox with a real ad SDK later. Ad shows only when the phone is online.
 function showAd(next){if(!navigator.onLine){next();return}
  const a=$('ad'),b=$('adbtn');a.hidden=false;let n=4;b.disabled=true;b.textContent=n;$('hud').hidden=$('ctl').hidden=true;
