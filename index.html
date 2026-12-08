@@ -102,8 +102,8 @@ const poleG=new THREE.CylinderGeometry(.14,.2,9,6),armG=new THREE.BoxGeometry(2.
  runG=new THREE.PlaneGeometry(.45,SEG),beaconG=new THREE.BoxGeometry(.9,.9,.9),beaconM=new THREE.MeshBasicMaterial({color:L(0xff2a2a)});
 const WTc=[0xffffff,0x9ad7ff,0xffe2b0],signM=[0xff2d95,0x2dd4bf,0xf5b942,0x7c5cff].map(c=>new THREE.MeshBasicMaterial({color:L(c)}));
 const groundM=M(0xc9a36b),duneM=M(0xe0b36a),rockM=M(0x8a7a6a),cactM=M(0x3f7d3a),trunkM=M(0x6b4a2b),leafM=M(0x2e8b4a),pineM=M(0x1f5a35),mtM=M(0x6d7385),snowM=M(0xf4f8ff,0x333a44),railM=M(0x9aa0a8,0x111111);
-const sphG=new THREE.SphereGeometry(1,8,6),cylG=new THREE.CylinderGeometry(.5,.5,1,6),coneG=new THREE.ConeGeometry(1,1,7),dodG=new THREE.DodecahedronGeometry(1,0),railG=new THREE.BoxGeometry(.2,.7,SEG),rnd=(a,b)=>a+Math.random()*(b-a);
-for(let i=0;i<N;i++){const g=new THREE.Group(),gC=new THREE.Group(),gD=new THREE.Group(),gM=new THREE.Group();g.add(gC,gD,gM);g.userData.gs=[gC,gD,gM];
+const domeM=M(0xf5d27a,0x5a4300),sphG=new THREE.SphereGeometry(1,8,6),cylG=new THREE.CylinderGeometry(.5,.5,1,6),coneG=new THREE.ConeGeometry(1,1,7),dodG=new THREE.DodecahedronGeometry(1,0),railG=new THREE.BoxGeometry(.2,.7,SEG),rnd=(a,b)=>a+Math.random()*(b-a);
+for(let i=0;i<N;i++){const g=new THREE.Group(),gC=new THREE.Group(),gD=new THREE.Group(),gM=new THREE.Group();g.add(gC,gD,gM);g.userData.gs=[gC,gD,gM];g.userData.bl=[];
  const gr=new THREE.Mesh(new THREE.PlaneGeometry(700,SEG),groundM);gr.rotation.x=-Math.PI/2;gr.position.y=-.05;g.add(gr);
  const rd=new THREE.Mesh(new THREE.PlaneGeometry(18,SEG),roadMat);rd.rotation.x=-Math.PI/2;rd.position.y=.01;rd.receiveShadow=true;g.add(rd);
  [-1,1].forEach(s=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.18,.02,SEG),M(0xffffff,0x333333));l.position.set(s*8.4,.03,0);g.add(l);
@@ -123,9 +123,10 @@ for(let i=0;i<N;i++){const g=new THREE.Group(),gC=new THREE.Group(),gD=new THREE
  for(const s of[-1,1])for(let k=0;k<4;k++){const ty=Math.random()<.22?2:(Math.random()<.4?1:0),w=ty===2?14+Math.random()*4:8+Math.random()*8,h=ty===2?26+Math.random()*16:20+Math.pow(Math.random(),2)*100,t=WT.clone();t.needsUpdate=true;t.repeat.set(w/8,h/8);
   const bx=s*(14.5+w/2+Math.random()*4),bz=-SEG/2+6+k*12.5;
   const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,10),new THREE.MeshLambertMaterial({map:t,color:L(WTc[ty]),emissive:L(0x1a1a2a)}));b.position.set(bx,h/2,bz);gC.add(b);
+  const dm=new THREE.Mesh(sphG,domeM);dm.visible=false;gC.add(dm);const en={b,h,w,ty,bx,bz,col:WTc[ty],dm,bc:null};g.userData.bl.push(en);
   if(ty===2){const sm=signM[Math.random()*4|0],bd=new THREE.Mesh(new THREE.BoxGeometry(.4,2.4,9),sm);bd.position.set(bx-s*(w/2+.2),h*.62,bz);gC.add(bd);
    const rf=new THREE.Mesh(new THREE.BoxGeometry(w*.6,1.8,1),sm);rf.position.set(bx,h+1.4,bz);gC.add(rf)}
-  if(h>60){const bc=new THREE.Mesh(beaconG,beaconM);bc.position.set(bx,h+.5,bz);gC.add(bc)}}
+  if(h>60){const bc=new THREE.Mesh(beaconG,beaconM);bc.position.set(bx,h+.5,bz);gC.add(bc);en.bc=bc}}
 
  [-1,1].forEach(s=>{
   const rl2=new THREE.Mesh(railG,railM);rl2.position.set(s*9.6,.45,0);gD.add(rl2);gM.add(rl2.clone());
@@ -222,7 +223,7 @@ addEventListener('keyup',e=>{if(km[e.key])K[km[e.key][0]]=0;if(e.key==='ArrowLef
 // ---- game flow
 function show(id){clearRace();['menu','garage','over','stages'].forEach(x=>$(x).hidden=x!==id);$('hud').hidden=$('ctl').hidden=true;if(id==='menu')$('mc').textContent='🗺️ '+STAGES[S.stage].n+' · 🪙 '+S.coins+' · सबसे दूर: '+S.best+' m'+(S.wins?' · 🏆 '+S.wins:'')}
 function start(m){audio();setCar();const c=CARS[S.sel];m=m==='race'?'race':'free';LASTM=m;G={mode:m,cd:m==='race'?3:0,go:0,on:true,z:0,x:0,v:0,dist:0,earn:0,hp:c.hp,inv:0,cw:pcar.userData.w,cl:pcar.userData.l};
- traffic.forEach((m,i)=>placeT(m,-80-i*45-Math.random()*20));segs.forEach((s,i)=>s.position.z=-i*SEG+SEG);cz=-50;cx=0;coins.forEach(nextCoin);ang=0;if(m==='race')mkRacers();else clearRace();$('ot').textContent='गेम ओवर';
+ traffic.forEach((m,i)=>placeT(m,-80-i*45-Math.random()*20));segs.forEach((s,i)=>{s.position.z=-i*SEG+SEG;retheme(s,zoneAt(s.position.z))});cz=-50;cx=0;coins.forEach(nextCoin);ang=0;if(m==='race')mkRacers();else clearRace();$('ot').textContent='गेम ओवर';
  ['menu','garage','over','stages'].forEach(x=>$(x).hidden=true);$('hud').hidden=$('ctl').hidden=false}
 function over(){G.on=false;$('ot').textContent='गेम ओवर';K.gas=K.brake=K.horn=0;tone(140,.6,'sawtooth',.35,30);
  const bonus=Math.floor(G.dist/200),d=Math.floor(G.dist);S.coins+=Math.round((G.earn+bonus)*SM());S.best=Math.max(S.best||0,d);save();
@@ -238,6 +239,13 @@ function garage(){const g=$('cars');g.innerHTML='';CARS.forEach((c,i)=>{const o=
  d.innerHTML='<b>'+c.n+'</b><small>'+c.d+'</small>';const b=document.createElement('button');b.className='btn';
  b.textContent=S.sel===i?'चुनी हुई':o?'चुनें':'खरीदें 🪙'+c.price;
  b.onclick=()=>{if(!o){if(S.coins<c.price){b.textContent='सिक्के कम हैं';return}S.coins-=c.price;S.owned.push(i)}S.sel=i;save();setCar();garage()};d.append(b);g.append(d)});$('gc').textContent='🪙 '+S.coins}
+// zones: 0 नया दुबई (ऊँचे टावर), 1 पुराना दुबई (नीची रेत-रंग इमारतें, गुंबद), 2 मरीना (नीला-हरा शीशा)
+const zoneAt=z=>S.stage?0:Math.floor(Math.max(0,-z)/700)%3;
+function retheme(sg,z){sg.userData.bl.forEach(e=>{if(e.ty===2)return;const sy=[1,.28,1.15][z],hh=e.h*sy;
+ e.b.scale.y=sy;e.b.position.y=hh/2;e.b.material.map.repeat.set(e.w/8,hh/8);
+ e.b.material.color.copy(L(z===1?0xf0d2a0:z===2?0x8fe8e0:e.col));
+ e.dm.visible=z===1;e.dm.scale.set(e.w*.32,e.w*.26,e.w*.32);e.dm.position.set(e.bx,hh+e.w*.05,e.bz);
+ if(e.bc){e.bc.visible=z!==1;e.bc.position.y=hh+.5}})}
 function applyStage(){const d=STAGES[S.stage]||STAGES[0],k=STAGES.indexOf(d),hx=c=>'#'+c.toString(16).padStart(6,'0');
  sc.fog.color.copy(L(d.fog));sc.fog.near=d.fn;sc.fog.far=d.ff;groundM.color.copy(L(d.ground));
  HL.color.copy(L(d.hemi[0]));HL.groundColor.copy(L(d.hemi[1]));sun.color.copy(L(d.sun));
@@ -252,7 +260,7 @@ $('play').onclick=()=>start('free');$('race').onclick=()=>start('race');$('again
 $('gar').onclick=()=>{garage();show('garage')};$('gb').onclick=()=>show('menu');
 $('fs').onclick=()=>{try{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen).call(d);screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
 // ---- loop
-function world(dt){segs.forEach(s=>{if(s.position.z>G.z+75)s.position.z-=SEG*N});
+function world(dt){segs.forEach(s=>{if(s.position.z>G.z+75){s.position.z-=SEG*N;retheme(s,zoneAt(s.position.z))}});
  burj.position.set(-95,0,G.z-330);
  traffic.forEach(m=>{m.position.z-=m.userData.v*dt;wheels(m,m.userData.v,dt,0);if(m.position.z>G.z+25)placeT(m,G.z-250-Math.random()*150)});
  coins.forEach(c=>{c.rotation.y+=dt*3;if(c.position.z>G.z+15)nextCoin(c)})}
@@ -282,6 +290,6 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05
  sun.position.set(G.x-18,38,G.z+12);sun.target.position.set(G.x,0,G.z-8);
  R.render(sc,cam)}
 requestAnimationFrame(loop);
-loadAll().then(()=>{$('load').hidden=true;applyStage();initTraffic();setCar();showAd(()=>show('menu'))});
+loadAll().then(()=>{$('load').hidden=true;applyStage();segs.forEach(sg=>retheme(sg,zoneAt(sg.position.z)));initTraffic();setCar();showAd(()=>show('menu'))});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
