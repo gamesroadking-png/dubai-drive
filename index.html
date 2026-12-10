@@ -243,7 +243,7 @@ function finish(){G.on=false;K.gas=K.brake=K.horn=0;
  tone(rank===1?880:440,.5,'triangle',.3,rank===1?1760:660);
  $('ot').textContent=rank===1?'🏆 You Won!':'🏁 Race Finished';
  $('ov').innerHTML='<p>Your position: '+rank+' / 4</p><p>Prize: 🪙 '+rw+' + road coins '+G.earn+' (Stage ×'+SM()+')</p><p>Total 🪙 '+S.coins+'</p>';
- if(S.overs%3===0)showAd(()=>show('over'));else show('over')}
+ maybeAd(()=>show('over'))}
 // ---- audio
 let AC,eo,eg,hg,MG;
 const ST=()=>Object.assign({vol:100,gfx:2,sens:50,cam:0,mph:0,vib:1,fps:0},S.set||{});
@@ -273,7 +273,7 @@ function over(){G.on=false;$('ot').textContent='Game Over';K.gas=K.brake=K.horn=
  const bonus=Math.floor(G.dist/200),d=Math.floor(G.dist);S.coins+=Math.round((G.earn+bonus)*SM());S.best=Math.max(S.best||0,d);save();
  $('ov').innerHTML='<p>Distance: '+d+' m</p><p>Coins: '+G.earn+' + bonus '+bonus+' (Stage ×'+SM()+')</p><p>Total 🪙 '+S.coins+'</p>';
  S.overs=(S.overs||0)+1;save();
- if(S.overs%3===0)showAd(()=>show('over'));else show('over')}
+ maybeAd(()=>show('over'))}
 // Ad hook: replace #adbox with a real ad SDK later. Ad shows only when the phone is online.
 function showAd(next){if(!navigator.onLine){next();return}
  const a=$('ad'),b=$('adbtn');a.hidden=false;let n=4;b.disabled=true;b.textContent=n;$('hud').hidden=$('ctl').hidden=true;
@@ -311,6 +311,9 @@ $('stg').onclick=()=>{stageUI();show('stages')};$('sb').onclick=()=>show('menu')
 $('play').onclick=()=>start('free');$('race').onclick=()=>start('race');$('again').onclick=()=>start(LASTM);$('tomenu').onclick=()=>show('menu');
 $('gar').onclick=()=>{show('garage');gView(S.sel)};$('gb').onclick=()=>show('menu');
 $('fs').onclick=()=>{try{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen).call(d);screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
+// ad every 3rd game over of this visit (counter restarts each time the game opens), and at least 60 s apart
+let overCnt=0,lastAd=0;
+function maybeAd(next){overCnt++;if(overCnt>=3&&Date.now()-lastAd>60000){overCnt=0;lastAd=Date.now();showAd(next)}else next()}
 // ---- settings
 let fcnt=0,ftm=0;
 function vibr(){if(ST().vib&&navigator.vibrate)try{navigator.vibrate(120)}catch(e){}}
