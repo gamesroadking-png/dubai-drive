@@ -1,4 +1,4 @@
-const V='dubai-v19',CORE=['./','index.html','manifest.json','icon.svg'],
+const V='dubai-v20',CORE=['./','index.html','manifest.json','icon.svg'],
 LIBS=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(async c=>{await c.addAll(CORE);
 await Promise.all(LIBS.map(u=>fetch(new Request(u,{mode:'no-cors'})).then(r=>c.put(u,r)).catch(()=>{})))}).then(()=>self.skipWaiting()))});
