@@ -464,7 +464,7 @@ function upd(dt){const c=CARS[S.sel];
  G.zmin=Math.min(G.zmin===undefined?G.z:G.zmin,G.z);if(G.v<0&&G.z>G.zmin+25)G.v=0;
  if(held===null){const tg=(KB.r-KB.l)*80;ang+=(tg-ang)*Math.min(1,dt*(tg?8:5))}
  const st0=cl(ang/90*(.6+ST().sens/125),-1,1);G.sv=(G.sv||0)+(st0-(G.sv||0))*Math.min(1,dt*7);const st=G.sv;
- G.h=G.h||0;G.h+=st*.04*cl(G.v,-16,16)*c.grip*dt;if(Math.abs(st)<.08)G.h-=G.h*Math.min(1,dt*(.5+Math.abs(G.v)*.04));G.h=cl(G.h,-.75,.75);G.x+=Math.sin(G.h)*G.v*dt;G.yaw=-G.h;
+ G.h=G.h||0;{const tg=Math.sign(st)*Math.pow(Math.abs(st),1.5)*.26*Math.min(1,Math.abs(G.v)/9)*(G.v<0?-1:1);G.h+=(tg-G.h)*Math.min(1,dt*(Math.abs(st)<.05?7:4))}G.h=cl(G.h,-.3,.3);G.x+=Math.sin(G.h)*G.v*dt;G.yaw=-G.h;
  {const ax=Math.abs(G.x),lim=((STAGES[curSt()]||STAGES[0]).grp===0)?70:12.2;if(ax>9.1)G.v*=1-dt*.9*Math.min(1,(ax-9.1)/1.5);G.x=cl(G.x,-lim,lim);
   if(lim>20){const e=bldHit();if(e){G.x=e.bx-e.s*(e.w/2+G.cw/2+.6);if(G.inv<=0&&doCrash())return}}}
  G.z-=Math.cos(G.h)*G.v*dt;G.dist=-G.z;G.inv=Math.max(0,G.inv-dt);
