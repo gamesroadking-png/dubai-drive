@@ -136,6 +136,7 @@ const HL=new THREE.HemisphereLight(L(0xffd7b0),L(0x3a2a5a),.95);sc.add(HL);
 const sun=new THREE.DirectionalLight(L(0xffc08a),1.3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sh=sun.shadow.camera;sh.left=-25;sh.right=25;sh.top=40;sh.bottom=-40;sh.near=1;sh.far=150;sh.updateProjectionMatrix();sun.shadow.bias=-.0005;sc.add(sun,sun.target);
 function rs(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
 const M=(c,e)=>new THREE.MeshLambertMaterial({color:L(c),emissive:L(e||0)});
+const VHM=[M(0x5da03c),M(0x4f9136),M(0x6aad45)],VHC=[[0x5da03c,0x4f9136,0x6aad45],[0xd9a95e,0xc99650,0xe6b96e],[0xe8eef5,0xd5dde8,0xf4f8ff],[0xe6cf8f,0xd8c07a,0xf0dba0],[0x2a3a2a,0x223022,0x31442f]];
 function makeCar(col,w,l,h){const g=new THREE.Group();
  const b=new THREE.Mesh(new THREE.BoxGeometry(w,h*.5,l),M(col));b.position.y=h*.45;g.add(b);
  const ca=new THREE.Mesh(new THREE.BoxGeometry(w*.82,h*.42,l*.5),M(0x1b2238,0x0a0f1e));ca.position.set(0,h*.85,l*.06);g.add(ca);
@@ -173,7 +174,7 @@ alleyM=M(0x2c2b33),snowBankM=M(0xf4f8ff,0x222a33),seaM=M(0x1ea5d6,0x08334a),leaf
 function mkPalm(x,z){const g=new THREE.Group(),t=new THREE.Mesh(cylG,trunkM);t.scale.set(.5,8,.5);t.position.y=4;t.rotation.z=rnd(-.12,.12);g.add(t);
  for(let q=0;q<6;q++){const a=new THREE.Group();a.rotation.y=q*Math.PI/3;a.position.y=8;const lf=new THREE.Mesh(leafG,leafM);lf.position.z=2.1;lf.rotation.x=.5;a.add(lf);g.add(a)}g.position.set(x,0,z);return g}
 for(let i=0;i<N;i++){const g=new THREE.Group(),gC=new THREE.Group(),gD=new THREE.Group(),gM=new THREE.Group(),gP=new THREE.Group();g.add(gC,gD,gM,gP);g.userData.gs=[gC,gD,gM,gP];g.userData.bl=[];
- {const vg=new THREE.Group();g.userData.vg=vg;g.add(vg);const hm=[M(0x5da03c),M(0x4f9136),M(0x6aad45)],tm=[M(0x1d5a2c),M(0x2b7a35),M(0x246a30)];
+ {const vg=new THREE.Group();g.userData.vg=vg;g.add(vg);const hm=VHM,tm=[M(0x1d5a2c),M(0x2b7a35),M(0x246a30)];
   [-1,1].forEach(s=>{for(let k=0;k<2;k++){const h=new THREE.Mesh(sphG,hm[Math.random()*3|0]);h.scale.set(rnd(35,55),rnd(20,36),rnd(24,36));h.position.set(s*rnd(62,105),-4,-SEG/2+k*25+rnd(0,8));vg.add(h)}
    for(let k=0;k<3;k++){const x=s*rnd(13.2,15.2),z=-SEG/2+6+k*16+rnd(-3,3),tr=new THREE.Mesh(cylG,trunkM);tr.scale.set(.5,3,.5);tr.position.set(x,1.5,z);vg.add(tr);
     for(let q=0;q<3;q++){const lf=new THREE.Mesh(sphG,tm[Math.random()*3|0]);const r=rnd(1.8,2.8);lf.scale.set(r,r,r);lf.position.set(x+rnd(-1,1),rnd(3.6,5.6),z+rnd(-1,1));vg.add(lf)}}})}
@@ -413,7 +414,7 @@ function applyVis(e,sg){const j=sg.userData.jn||0,hide=(e.k===1)&&(j===1||(j===2
  e.b.visible=!hide;e.dm.visible=!hide&&e.ty!==2&&e.z===1;if(e.bc)e.bc.visible=!hide&&e.z!==1;e.ex.forEach(m=>m.visible=!hide);if(e.top)e.top.m.visible=!hide&&e.z!==1;
  if(VIL()&&e.vi!=null){if((e.vi+e.k)%3===0){e.b.visible=false}e.dm.visible=false;if(e.bc)e.bc.visible=false;e.ex.forEach(q=>q.visible=false);if(e.top)e.top.m.visible=false;if(e.rf){e.rf.visible=e.b.visible;e.ol.visible=e.b.visible;e.rol.visible=e.b.visible}}}
 
-const VIL=()=>curSt()===0;
+const VIL=()=>true;
 const WTV=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,64,64);x.fillStyle='#2a4468';x.fillRect(18,16,28,30);x.strokeStyle='#111';x.lineWidth=4;x.strokeRect(18,16,28,30);x.beginPath();x.moveTo(32,16);x.lineTo(32,46);x.moveTo(18,31);x.lineTo(46,31);x.stroke();x.fillStyle='#b0b0b0';x.fillRect(0,60,64,4);
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t})();
 const VW=[0xd8352b,0x3069c9,0xf4c630,0xf2e8c8,0xe8d6a8],roofG=new THREE.ConeGeometry(1,1,4);roofG.rotateY(Math.PI/4);
@@ -425,7 +426,7 @@ function vilBld(e,sg){
   e.rol=new THREE.LineSegments(new THREE.EdgesGeometry(roofG),olM);e.rf.add(e.rol)}
  if(e.bx0==null)e.bx0=e.bx;e.bx=e.bx0+e.s*[0,0,10,22,8][e.vi];e.b.position.x=e.bx;
  const m=e.b.material;if(m.map!==e.mapV){m.map=e.mapV;m.needsUpdate=true}
- m.emissiveMap=null;m.emissive.copy(L(0x2a2a24));
+ m.emissiveMap=null;m.emissive.copy(L((STAGES[curSt()]||{}).night?0x6a6a58:0x2a2a24));
  const hh=7+e.w*.5,rh=4+e.w*.22;
  e.b.scale.y=hh/e.h;e.b.position.y=hh/2;e.mapV.repeat.set(e.w/7,hh/7);m.color.copy(L(VW[e.vi]));
  e.rf.scale.set((e.w+1.4)/1.414,rh,11.4/1.414);e.rf.position.set(e.bx,hh+rh/2,e.bz);
@@ -457,8 +458,8 @@ function setJunction(sg,j){sg.userData.jn=j;try{signFor(sg,j)}catch(e){}const a=
 function applyStage(){const d=STAGES[curSt()]||STAGES[0],k=STAGES.indexOf(d),hx=c=>'#'+c.toString(16).padStart(6,'0');
  sc.fog.color.copy(L(d.fog));sc.fog.near=d.fn;sc.fog.far=d.ff;groundM.color.copy(L(d.ground));
  HL.color.copy(L(d.hemi[0]));HL.groundColor.copy(L(d.hemi[1]));sun.color.copy(L(d.sun));
- {const gd='linear-gradient('+hx(d.sky[0])+' 0%,'+hx(d.sky[1])+' 35%,'+hx(d.sky[2])+' 46%,'+hx(d.sky[2])+' 100%)';document.body.style.background=(k===0&&CLOUDS)?'url('+CLOUDS+') 0 0/100% 46% no-repeat,'+gd:gd}
- segs.forEach(sg=>sg.userData.gs.forEach((g,i)=>g.visible=i===d.grp));burj.visible=d.grp===0&&k!==0;segs.forEach(sg=>{if(sg.userData.vg)sg.userData.vg.visible=k===0});sail.visible=d.grp===3;snow.visible=d.grp===2;peds.forEach(p=>p.visible=d.grp===0);sun.intensity=d.night?.5:1.3;HL.intensity=d.night?.75:.95}
+ {const gd='linear-gradient('+hx(d.sky[0])+' 0%,'+hx(d.sky[1])+' 35%,'+hx(d.sky[2])+' 46%,'+hx(d.sky[2])+' 100%)';document.body.style.background=(k!==4&&CLOUDS)?'url('+CLOUDS+') 0 0/100% 46% no-repeat,'+gd:gd}
+ segs.forEach(sg=>sg.userData.gs.forEach((g,i)=>g.visible=i===d.grp));burj.visible=false;segs.forEach(sg=>{if(sg.userData.vg)sg.userData.vg.visible=true});VHM.forEach((m,i)=>m.color.copy(L(VHC[k][i])));sail.visible=d.grp===3;snow.visible=d.grp===2;peds.forEach(p=>p.visible=d.grp===0);sun.intensity=d.night?.5:1.3;HL.intensity=d.night?.75:.95}
 function stageUI(){const g=$('stl');g.innerHTML='';STAGES.forEach((c,i)=>{const o=S.stOwn.includes(i),d=document.createElement('div');d.className='car'+(S.stage===i?' on':'');
  d.innerHTML='<b>'+c.n+'</b><small>'+c.d+' · coins ×'+c.mul+'</small>';const b=document.createElement('button');b.className='btn';
  b.textContent=S.stage===i?'✔ Selected':o?'Select':'Buy 🪙 '+c.price;
