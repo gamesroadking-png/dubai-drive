@@ -161,7 +161,7 @@ const poleG=new THREE.CylinderGeometry(.14,.2,9,6),armG=new THREE.BoxGeometry(2.
 const jarmM=new THREE.MeshLambertMaterial({color:L(0x45454c)}),jarmG=new THREE.PlaneGeometry(56,12),jdashG=new THREE.BoxGeometry(4,.02,.2),jdashM=M(0xffffff,0x444444);
 const ZEB=(()=>{const c=document.createElement('canvas');c.width=128;c.height=32;const x=c.getContext('2d');x.fillStyle='#fff';for(let i=0;i<8;i++)x.fillRect(i*16+2,0,9,32);return new THREE.CanvasTexture(c)})();
 const zebM=new THREE.MeshBasicMaterial({map:ZEB,transparent:true,opacity:.9,depthWrite:false}),zebG=new THREE.PlaneGeometry(16,3.2);
-const pickJ=()=>Math.random()<.45?1+(Math.random()*3|0):0;
+const pickJ=()=>0;
 const WTN=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,32,32);const cs=['#ffd98a','#7fe9ff','#ff7ad9','#fff2b0'];
  for(let i=0;i<4;i++)for(let j=0;j<4;j++)if(Math.random()<.6){x.fillStyle=cs[Math.random()*4|0];x.fillRect(i*8+2,j*8+2,4,5)}
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.NearestFilter;t.encoding=THREE.sRGBEncoding;return t})();
@@ -248,6 +248,10 @@ for(let i=0;i<N;i++){const g=new THREE.Group(),gC=new THREE.Group(),gD=new THREE
     [[pgR,.2],[pgG,-.2]].forEach(([m,y])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.28,.28,.08),m);b.position.set(0,y,.12);pg.add(b)});zb.add(pg)})}
   [-8,8].forEach(zz=>{const zp=new THREE.Mesh(zebG,zebM);zp.rotation.x=-Math.PI/2;zp.position.set(0,.08,zz);zb.add(zp)});zb.visible=false;gC.add(zb);
   g.userData.arms=[armL,armR];g.userData.zebra=zb;g.userData.jn=0}
+ {const rm=new THREE.MeshStandardMaterial({color:0xcfd4dc,metalness:.55,roughness:.38}),wm=M(0x8d9097,0x15171a),cm=M(0xe4dfd2,0x25231e);
+  [-1,1].forEach(sd=>{const r=new THREE.Mesh(new THREE.BoxGeometry(.16,.42,SEG),rm);r.position.set(sd*8.55,.78,0);g.add(r);
+   const w=new THREE.Mesh(new THREE.BoxGeometry(.34,.58,SEG),wm);w.position.set(sd*8.55,.29,0);g.add(w);
+   const cb=new THREE.Mesh(new THREE.BoxGeometry(.7,.14,SEG),cm);cb.position.set(sd*7.9,.07,0);g.add(cb)})}
  g.position.z=-i*SEG+SEG;sc.add(g);segs.push(g)}
 // Burj Khalifa style landmark
 const burj=new THREE.Group();{let y=0;[[7,5.5,60],[5.5,4,50],[4,2.8,45],[2.8,1.6,40],[1.6,.15,60]].forEach(([a,b,h])=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(b,a,h,6),M(0xaec6e0,0x203050));m.position.y=y+h/2;y+=h;burj.add(m)});}
@@ -546,7 +550,7 @@ function upd(dt){const c=CARS[S.sel];
   if(G.v>8)G.v=Math.max(8,G.v-14*dt);G.x+=Math.sin(G.h)*G.v*dt;G.yaw=-G.h;st=T2.sd*.6;if(T2.fd){T2.ft+=dt;if(T2.ft>.3)relocate()}}
  else{st=st0;G.h=0;G.x+=st*c.grip*Math.min(Math.abs(G.v),22)*.5*dt;G.yaw=-st*.22;
   const j=jzone();if(j&&G.v>4&&Math.abs(st0)>.8&&(STAGES[curSt()]||STAGES[0]).grp===0){G.hold=(G.hold||0)+dt;const sd=Math.sign(st0);if(G.hold>.5&&((sd>0&&(j===1||j===3))||(sd<0&&(j===1||j===2)))){G.turn={sd,t:0};G.hold=0}}else G.hold=0}
- {const ax=Math.abs(G.x),lim=((STAGES[curSt()]||STAGES[0]).grp===0)?70:12.2;{const th=lim>20?17.8:9.1;if(ax>th)G.v*=1-dt*.5*Math.min(1,(ax-th)/1.5)}G.x=cl(G.x,-lim,lim);
+ {const ax=Math.abs(G.x),lim=7.7;{const th=lim>20?17.8:9.1;if(ax>th)G.v*=1-dt*.5*Math.min(1,(ax-th)/1.5)}G.x=cl(G.x,-lim,lim);
   if(lim>20){const e=bldHit();if(e){G.x=e.bx-e.s*(e.w/2+G.cw/2+.6);if(G.inv<=0&&doCrash())return}}}
  G.z-=Math.cos(G.h)*G.v*dt;G.z=Math.min(G.z,G.zmin+30);G.dist=-G.z;G.inv=Math.max(0,G.inv-dt);
  {const ax=Math.abs(G.x),tl=(ax>9&&ax<12.9&&!jzone())?.2:0;G.yl=(G.yl||0)+(tl-(G.yl||0))*Math.min(1,dt*14)}pcar.position.set(G.x,G.yl||0,G.z);pcar.rotation.y=G.yaw||0;pcar.visible=G.inv<=0||Math.floor(G.inv*10)%2===0;wheels(pcar,G.v,dt,st);
