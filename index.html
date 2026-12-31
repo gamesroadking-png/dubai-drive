@@ -305,12 +305,13 @@ const TEX=new THREE.Texture(),LIB={};{const im=new Image();im.onload=()=>{TEX.im
 const GL=new THREE.GLTFLoader(),LEN={truck:6,delivery:5.6,van:5,ambulance:5.4,suv:4.7,police:4.5,taxi:4.4,sedan:4.4};
 function loadAll(){return Promise.all(Object.keys(MODELS).map(k=>new Promise(r=>{try{const b=atob(MODELS[k]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
  GL.parse(u.buffer,'',g=>{g.scene.traverse(o=>{if(o.isMesh){const m=o.material;m.map=TEX;m.color.set(0xffffff);m.metalness=.15;m.roughness=.55;m.needsUpdate=true}});LIB[k]=g.scene;r()},()=>r())}catch(e){r()}})))}
+let ENVT=null;function envT(){if(ENVT!==null)return ENVT;try{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#6fb6ff');g.addColorStop(.45,'#f2f8ff');g.addColorStop(.5,'#c9c2b0');g.addColorStop(1,'#6b6455');x.fillStyle=g;x.fillRect(0,0,256,128);x.fillStyle='#fff';x.beginPath();x.arc(150,22,9,0,7);x.fill();const tx=new THREE.CanvasTexture(c);tx.mapping=THREE.EquirectangularReflectionMapping;tx.encoding=THREE.sRGBEncoding;const pm=new THREE.PMREMGenerator(R);ENVT=pm.fromEquirectangular(tx).texture;pm.dispose()}catch(e){ENVT=false}return ENVT}
 function vcar(k,len,col){
  if(!LIB[k]){const m=makeCar(col,1.9,len,1.5);m.userData={w:1.9,l:len,wh:[],s:1};return m}
  const g=new THREE.Group(),m=LIB[k].clone(true);g.add(m);m.rotation.y=Math.PI;
  const bb=new THREE.Box3().setFromObject(m),s=len/(bb.max.z-bb.min.z);m.scale.setScalar(s);
  const b2=new THREE.Box3().setFromObject(m);m.position.y=-b2.min.y;
- const wh=[];m.traverse(o=>{if(o.isMesh)o.castShadow=true;if(/^wheel/.test(o.name)){o.rotation.order='YXZ';wh.push(o)}});
+ const wh=[];const ev=envT();m.traverse(o=>{if(o.isMesh&&ev&&o.material&&o.material.isMeshStandardMaterial&&!/wheel|tire|glass|window/i.test(o.name+(o.material.name||''))){o.material=o.material.clone();o.material.envMap=ev;o.material.envMapIntensity=.9;o.material.roughness=Math.min(o.material.roughness,.42);o.material.metalness=Math.max(o.material.metalness,.35);o.material.needsUpdate=true}if(o.isMesh)o.castShadow=true;if(/^wheel/.test(o.name)){o.rotation.order='YXZ';wh.push(o)}});
  const z=b2.getSize(new THREE.Vector3());g.userData={w:z.x,l:z.z,wh,s};{const bm=new THREE.MeshBasicMaterial({color:0x5a0c0c}),bg=new THREE.BoxGeometry(Math.max(.22,z.x*.16),.12,.05),cx2=(b2.min.x+b2.max.x)/2;[-1,1].forEach(sd=>{const bl=new THREE.Mesh(bg,bm);bl.position.set(cx2+sd*z.x*.34,Math.max(.45,b2.max.y*.42),b2.max.z+.02);g.add(bl)});g.userData.bm=bm}return g}
 function setBrake(c,on){const m=c&&c.userData&&c.userData.bm;if(m&&c.userData.bo!==on){c.userData.bo=on;m.color.setHex(on?0xff2a2a:0x5a0c0c)}}
 function wheels(car,v,dt,st){const u=car.userData;if(!u.wh)return;u.wh.forEach(w=>{w.rotation.x+=v*dt/(.3*u.s);if(/front/.test(w.name))w.rotation.y=-st*.5})}
