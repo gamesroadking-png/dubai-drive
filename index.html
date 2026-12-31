@@ -296,7 +296,7 @@ SR.add(new THREE.Mesh(new THREE.SphereGeometry(45,24,12),new THREE.MeshBasicMate
 // ---- world objects
 const LANES=[-5.5,0,5.5],traffic=[],coins=[];let pcar=null,cz=-50,cx=0;
 let G={on:false,z:0,x:0,v:0,dist:0,earn:0,hp:1,inv:0};
-function placeT(m,z){let x,t=0,ok;do{x=LANES[Math.random()*3|0];ok=traffic.every(o=>o===m||Math.abs(o.position.z-z)>14||o.position.x!==x)}while(!ok&&++t<8);m.position.set(x,0,z)}
+function placeT(m,z){let x,t=0,ok;do{x=LANES[Math.random()*3|0];ok=traffic.every(o=>o===m||Math.abs(o.position.z-z)>14||o.position.x!==x)}while(!ok&&++t<8);m.position.set(x,0,z);m.userData.tx=x}
 
 const cg=new THREE.CylinderGeometry(.6,.6,.12,16);cg.rotateX(Math.PI/2);
 function nextCoin(c){if(Math.random()<.12){cx=LANES[Math.random()*3|0];cz-=30+Math.random()*40}cz-=6;c.position.set(cx,1,cz)}
@@ -311,7 +311,8 @@ function vcar(k,len,col){
  const bb=new THREE.Box3().setFromObject(m),s=len/(bb.max.z-bb.min.z);m.scale.setScalar(s);
  const b2=new THREE.Box3().setFromObject(m);m.position.y=-b2.min.y;
  const wh=[];m.traverse(o=>{if(o.isMesh)o.castShadow=true;if(/^wheel/.test(o.name)){o.rotation.order='YXZ';wh.push(o)}});
- const z=b2.getSize(new THREE.Vector3());g.userData={w:z.x,l:z.z,wh,s};return g}
+ const z=b2.getSize(new THREE.Vector3());g.userData={w:z.x,l:z.z,wh,s};{const bm=new THREE.MeshBasicMaterial({color:0x5a0c0c}),bg=new THREE.BoxGeometry(Math.max(.22,z.x*.16),.12,.05),cx2=(b2.min.x+b2.max.x)/2;[-1,1].forEach(sd=>{const bl=new THREE.Mesh(bg,bm);bl.position.set(cx2+sd*z.x*.34,Math.max(.45,b2.max.y*.42),b2.max.z+.02);g.add(bl)});g.userData.bm=bm}return g}
+function setBrake(c,on){const m=c&&c.userData&&c.userData.bm;if(m&&c.userData.bo!==on){c.userData.bo=on;m.color.setHex(on?0xff2a2a:0x5a0c0c)}}
 function wheels(car,v,dt,st){const u=car.userData;if(!u.wh)return;u.wh.forEach(w=>{w.rotation.x+=v*dt/(.3*u.s);if(/front/.test(w.name))w.rotation.y=-st*.5})}
 function setCar(){if(pcar)sc.remove(pcar);const c=CARS[S.sel];pcar=vcar(c.m,c.len,c.c);sc.add(pcar);G.cw=pcar.userData.w;G.cl=pcar.userData.l}
 function initTraffic(){const T=['sedan','taxi','van','delivery','suv','truck','police','ambulance'];
@@ -524,6 +525,10 @@ function world(dt){SIG.t+=dt;{const ph=sigPh();sgR.color.copy(ph===2?cLit.r:cDim
   traffic.forEach(m=>{const u=m.userData;let f=1;
    for(const s of js){const dz=m.position.z-(s.position.z+10.9+u.l/2);if(dz>-.4&&dz<9&&!(ph===1&&dz<3))f=Math.min(f,Math.max(0,dz/9))}
    for(const n of traffic){if(n===m||Math.abs(n.position.x-m.position.x)>1.5||n.position.z>=m.position.z)continue;const g=m.position.z-n.position.z-(u.l+n.userData.l)/2-1.2;if(g<9)f=Math.min(f,Math.max(0,g/9))}
+   if(u.tx===undefined)u.tx=m.position.x;u.lc=(u.lc||0)-dt;
+   if(f<.5&&u.lc<=0&&Math.abs(m.position.x-u.tx)<.1){const op=LANES.filter(lx=>Math.abs(lx-m.position.x)>1&&Math.abs(lx-m.position.x)<7&&traffic.every(o=>o===m||Math.abs(o.position.x-lx)>2.5||Math.abs(o.position.z-m.position.z)>u.l+9)&&(Math.abs(G.x-lx)>2.5||Math.abs(G.z-m.position.z)>u.l+14));if(op.length){u.tx=op[Math.random()*op.length|0];u.lc=6}}
+   {const dx=u.tx-m.position.x;if(Math.abs(dx)>.02)m.position.x+=Math.sign(dx)*Math.min(Math.abs(dx),2.6*dt);m.rotation.y=Math.abs(dx)>.05?-Math.sign(dx)*.08:0}
+   setBrake(m,f<.75);
    const sp=u.v*f;m.position.z-=sp*dt;wheels(m,sp,dt,0);if(m.position.z>G.z+25)placeT(m,G.z-250-Math.random()*150)})}
  coins.forEach(c=>{c.rotation.y+=dt*3;if(c.position.z>G.z+15)nextCoin(c)})}
 function upd(dt){const c=CARS[S.sel];
@@ -548,6 +553,7 @@ function upd(dt){const c=CARS[S.sel];
   if(G.mode==='race'){G.inv=1.2;G.v*=.4;tone(160,.35,'sawtooth',.3,40);vibr();placeT(m,G.z-300)}else if(G.hp>1){G.hp--;G.inv=1.5;G.v*=.35;tone(160,.35,'sawtooth',.3,40);vibr();placeT(m,G.z-300)}else{over();return}}}
  for(const c2 of cross){const u=c2.userData;if(u.on&&G.inv<=0&&Math.abs(u.x-G.x)<(u.l+G.cw)*.46&&Math.abs(u.z-G.z)<(u.w+G.cl)*.44){u.on=false;c2.visible=false;if(doCrash())return}}
  for(const k of coins)if(Math.abs(k.position.z-G.z)<2&&Math.abs(k.position.x-G.x)<1.8){G.earn++;tone(880,.12,'sine',.2,1320);nextCoin(k)}
+ setBrake(pcar,K.brake&&G.v>1);
  {const gv=Math.abs(G.v),gs=c.top/6,gi=Math.min(5,Math.floor(gv/gs)),tr=.3+.7*cl((gv-gi*gs)/gs,0,1);G.rpm=(G.rpm||.3)+(tr-(G.rpm||.3))*Math.min(1,dt*10);
  $('gr').textContent='G'+(gi+1);const rb=$('rb');rb.style.width=Math.round(G.rpm*100)+'%';rb.style.background=G.rpm>.92?'#ef4444':'#f5b942';
  if(AC){eo.frequency.value=48+G.rpm*95+gi*4+(K.gas?8:0);eg.gain.value=.07+(K.gas?.04:0);hg.gain.value=K.horn?.07:0;const sp=cl(gv/c.top,0,1);wg.gain.value=sp*sp*.09;sg.gain.value=cl((Math.abs(ang)-60)/50,0,1)*cl((gv-18)/20,0,1)*.05}}
