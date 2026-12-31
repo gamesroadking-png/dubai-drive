@@ -19,7 +19,7 @@ p{margin:4px 0}
 .btn.alt{background:transparent;color:var(--ink);border:2px solid var(--teal)}
 .btn:disabled{opacity:.6}
 #hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;font-size:24px;font-weight:700;text-shadow:0 2px 6px #000}
-#ctl{position:absolute;inset:0;pointer-events:none}
+#rp{position:absolute;top:34px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font-size:18px}#rp i{display:block;width:110px;height:9px;border-radius:5px;background:#0006;border:1px solid #fff8;overflow:hidden}#rp u{display:block;height:100%;width:30%;background:#f5b942;text-decoration:none}#np{position:absolute;top:82px;left:50%;transform:translateX(-50%);font-size:26px;color:#ffd23c;opacity:0;transition:opacity .25s;white-space:nowrap}#sl{position:fixed;inset:0;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 52%,rgba(255,255,255,0) 0deg 3deg,rgba(255,255,255,.5) 3.3deg 3.6deg,rgba(255,255,255,0) 3.9deg 7deg);-webkit-mask-image:radial-gradient(circle at 50% 52%,transparent 40%,#000 88%);mask-image:radial-gradient(circle at 50% 52%,transparent 40%,#000 88%)}#ctl{position:absolute;inset:0;pointer-events:none}
 #wheel{position:absolute;left:3%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:min(36vh,170px);height:min(36vh,170px);pointer-events:auto}
 #wi{width:100%;height:100%}
 .ped{position:absolute;pointer-events:auto;font:700 22px Rajdhani,"Noto Sans Devanagari",sans-serif;color:#fff;border:3px solid #fff;border-radius:16px;opacity:.85}
@@ -76,7 +76,7 @@ p{margin:4px 0}
 #fps{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 44px);transform:translateX(-50%);font:600 14px monospace;color:#9fffb0;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5}
 #menu .btn{padding:10px 20px;font-size:21px;margin:4px}
 </style><script data-goatcounter="https://gamesroadking.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script></head><body>
-<div id="hud" hidden><span id="hc">🪙 0</span><span id="hs">0 km/h</span><span id="hd">0 m</span></div>
+<div id="hud" hidden><span id="hc">🪙 0</span><span id="hs">0 km/h</span><span id="hd">0 m</span><div id="rp"><b id="gr">G1</b><i><u id="rb"></u></i></div><div id="np"></div></div>
 <div id="ctl" hidden>
  <div id="wheel"><div id="wi"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#1b1b24" stroke-width="12"/><circle cx="50" cy="50" r="42" fill="none" stroke="#f5b942" stroke-width="2.5"/><path d="M50 50 L12 58 M50 50 L88 58 M50 50 L50 88" stroke="#1b1b24" stroke-width="7" stroke-linecap="round"/><rect x="45" y="5" width="10" height="9" fill="#dc2626"/><circle cx="50" cy="50" r="9" fill="#f5b942"/></svg></div></div>
  <div id="dash" hidden><div id="dwheel"></div></div><button class="ped" id="bcam">📷</button><button class="ped" id="bhorn">📣</button><button class="ped" id="bpause">⏸</button><button class="ped" id="bbrake">BRAKE</button><button class="ped" id="bgas">GAS</button>
@@ -129,7 +129,7 @@ const CARS=[
 {n:'Future GT',d:'Fastest',m:'race-future',c:0xf2e8c8,acc:30,top:78,grip:.95,price:2200,len:4.4,hp:1}];
 // ---- 3D setup
 const L=c=>new THREE.Color(c).convertSRGBToLinear();
-const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(R.domElement);const SL=document.createElement("div");SL.id="sl";R.domElement.after(SL);let camRoll=0;
 const sc=new THREE.Scene();sc.fog=new THREE.Fog(L(0xf0996b),70,480);
 const cam=new THREE.PerspectiveCamera(62,1,.5,900);
 const HL=new THREE.HemisphereLight(L(0xffd7b0),L(0x3a2a5a),.95);sc.add(HL);
@@ -356,12 +356,13 @@ function finish(){G.on=false;K.gas=K.brake=K.horn=0;
  $('nextlv').hidden=!(G.lv&&stars>0&&G.li<LEVELS.length-1);$('tolv').hidden=!G.lv;
  maybeAd(()=>show('over'))}
 // ---- audio
-let AC,eo,eg,hg,MG;
+let AC,eo,eg,hg,MG,wg,sg;
 const ST=()=>Object.assign({vol:100,gfx:2,sens:50,cam:0,mph:0,vib:1,fps:0},S.set||{});
 const CAMS=[[4.3,9.5],[5.8,13.5],[3.1,7],[2.3,5.2],[1.7,3.6],[1.22,0]];
 function audio(){if(AC){if(!S.mute)AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=ST().vol/100;MG.connect(AC.destination);
  eo=AC.createOscillator();eo.type='sawtooth';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=700;eg=AC.createGain();eg.gain.value=0;eo.connect(f);f.connect(eg);eg.connect(MG);eo.start();
- hg=AC.createGain();hg.gain.value=0;hg.connect(MG);[392,494].forEach(fr=>{const o=AC.createOscillator();o.type='square';o.frequency.value=fr;o.connect(hg);o.start()})}catch(e){AC=null}if(AC&&S.mute)AC.suspend()}
+ hg=AC.createGain();hg.gain.value=0;hg.connect(MG);[392,494].forEach(fr=>{const o=AC.createOscillator();o.type='square';o.frequency.value=fr;o.connect(hg);o.start()});{const nb=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;const mk=(fr,q,ty)=>{const s=AC.createBufferSource();s.buffer=nb;s.loop=true;const f=AC.createBiquadFilter();f.type=ty;f.frequency.value=fr;f.Q.value=q;const g=AC.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(MG);s.start();return g};wg=mk(700,.4,"lowpass");sg=mk(2200,3,"bandpass")}}catch(e){AC=null}if(AC&&S.mute)AC.suspend()}
+function wz(){if(AC&&wg){wg.gain.value=0;sg.gain.value=0}}
 function tone(f,d,ty,vol,sl){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(sl)o.frequency.exponentialRampToValueAtTime(sl,t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(MG||AC.destination);o.start();o.stop(t+d)}
 // ---- controls
 const K={gas:0,brake:0,horn:0},KB={l:0,r:0};let held=null,ang=0;
@@ -547,18 +548,23 @@ function upd(dt){const c=CARS[S.sel];
   if(G.mode==='race'){G.inv=1.2;G.v*=.4;tone(160,.35,'sawtooth',.3,40);vibr();placeT(m,G.z-300)}else if(G.hp>1){G.hp--;G.inv=1.5;G.v*=.35;tone(160,.35,'sawtooth',.3,40);vibr();placeT(m,G.z-300)}else{over();return}}}
  for(const c2 of cross){const u=c2.userData;if(u.on&&G.inv<=0&&Math.abs(u.x-G.x)<(u.l+G.cw)*.46&&Math.abs(u.z-G.z)<(u.w+G.cl)*.44){u.on=false;c2.visible=false;if(doCrash())return}}
  for(const k of coins)if(Math.abs(k.position.z-G.z)<2&&Math.abs(k.position.x-G.x)<1.8){G.earn++;tone(880,.12,'sine',.2,1320);nextCoin(k)}
- if(AC){eo.frequency.value=45+G.v*3.2+(K.gas?10:0);eg.gain.value=.07+(K.gas?.04:0);hg.gain.value=K.horn?.07:0}
+ {const gv=Math.abs(G.v),gs=c.top/6,gi=Math.min(5,Math.floor(gv/gs)),tr=.3+.7*cl((gv-gi*gs)/gs,0,1);G.rpm=(G.rpm||.3)+(tr-(G.rpm||.3))*Math.min(1,dt*10);
+ $('gr').textContent='G'+(gi+1);const rb=$('rb');rb.style.width=Math.round(G.rpm*100)+'%';rb.style.background=G.rpm>.92?'#ef4444':'#f5b942';
+ if(AC){eo.frequency.value=48+G.rpm*95+gi*4+(K.gas?8:0);eg.gain.value=.07+(K.gas?.04:0);hg.gain.value=K.horn?.07:0;const sp=cl(gv/c.top,0,1);wg.gain.value=sp*sp*.09;sg.gain.value=cl((Math.abs(ang)-60)/50,0,1)*cl((gv-18)/20,0,1)*.05}}
+ for(const m of traffic){const u=m.userData,dz=m.position.z-G.z;if(u.pd!==undefined&&u.pd<0&&dz>=0&&G.v>22&&G.inv<=0){const lim=(G.cw+u.w)*.44,dx=Math.abs(m.position.x-G.x);if(dx>lim&&dx<lim+1.7){G.nm=(G.nm||0)+1;G.nmt=3.5;G.earn+=G.nm>=3?2:1;tone(660,.08,'sine',.12,990);const np=$('np');np.textContent=G.nm>1?'NEAR MISS x'+G.nm:'NEAR MISS!';np.style.opacity=1}}u.pd=dz}
+ if(G.inv>0)G.nm=0;if(G.nmt>0){G.nmt-=dt;if(G.nmt<=0){G.nm=0;$('np').style.opacity=0}}
  $('hc').textContent='🪙 '+G.earn;$('hs').textContent=(ST().mph?Math.round(Math.abs(G.v)*2.237)+' mph':Math.round(Math.abs(G.v)*3.6)+' km/h');$('hd').textContent=G.mode==='race'?(G.lv?'LV'+(G.li+1)+' · ':'')+'🏁 '+(1+racers.filter(r=>-r.z>G.dist).length)+'/4 · '+Math.max(0,Math.ceil(RLEN-G.dist))+' m':Math.floor(G.dist)+' m'}
 let last=performance.now(),ckOn=false;
 if(/[?&]clean=1/.test(location.search))document.head.insertAdjacentHTML('beforeend','<style>.ov,#menu,#hud,#ctl,.ped,#wheel,#fps,#dash{display:none!important}</style>');
 function loop(t){requestAnimationFrame(loop);let dt=Math.min((t-last)/1000,.05);last=t;fcnt++;if(t-ftm>500){if(ST().fps){$('fps').hidden=false;$('fps').textContent=Math.round(fcnt*1000/(t-ftm))+' FPS'}else $('fps').hidden=true;fcnt=0;ftm=t}if(!pcar){R.render(sc,cam);return}
- if(GM){if(pv)pv.rotation.y+=dt*.6;if(AC){eg.gain.value=0;hg.gain.value=0}cam.position.set(3000,3,11.5);cam.lookAt(3000,.5,0);if(cam.fov!==46){cam.fov=46;cam.updateProjectionMatrix()}R.render(sc,cam);return}
- if(G.on){if(G.paused){dt=0;if(AC){eg.gain.value=0;hg.gain.value=0}}else upd(dt)}else{G.z-=12*dt;G.v=12;G.x=0;pcar.position.set(0,0,G.z);pcar.rotation.y=0;pcar.visible=true;wheels(pcar,12,dt,0);if(AC){eg.gain.value=0;hg.gain.value=0}}
+ if(GM){SL.style.opacity=0;if(pv)pv.rotation.y+=dt*.6;if(AC){eg.gain.value=0;hg.gain.value=0;wz()}cam.position.set(3000,3,11.5);cam.lookAt(3000,.5,0);if(cam.fov!==46){cam.fov=46;cam.updateProjectionMatrix()}R.render(sc,cam);return}
+ if(G.on){if(G.paused){dt=0;if(AC){eg.gain.value=0;hg.gain.value=0;wz()}}else upd(dt)}else{G.z-=12*dt;G.v=12;G.x=0;pcar.position.set(0,0,G.z);pcar.rotation.y=0;pcar.visible=true;wheels(pcar,12,dt,0);if(AC){eg.gain.value=0;hg.gain.value=0;wz()}}
  RUN.offset.y=(t*.0009)%1;world(dt);$('wi').style.transform='rotate('+ang+'deg)';
  {const cm=ST().cam,ck=cm===5&&G.on&&!GM,hh=G.h||0,sh=Math.sin(hh),ch=Math.cos(hh);if(ck!==ckOn){ckOn=ck;$('dash').hidden=!ck}
   if(ck){pcar.visible=false;const px=G.x-sh*.1-ch*.38,pz=G.z+ch*.1-sh*.38;cam.position.set(px,1.22,pz);cam.lookAt(px+sh*20,1.1,pz-ch*20);cam.fov=74+Math.abs(G.v)*.2;$('dwheel').style.transform='rotate('+(ang*1.4)+'deg)'}
-  else{const cv=CAMS[cm===5?0:cm]||CAMS[0],kx=Math.min(1,Math.abs(hh)/.6);cam.position.set(G.x*.55*(1-kx)+(G.x-sh*cv[1])*kx,cv[0],(G.z+cv[1])*(1-kx)+(G.z+ch*cv[1])*kx);cam.lookAt((G.x*.7+sh*9)*(1-kx)+(G.x+sh*18)*kx,1.6,(G.z-18)*(1-kx)+(G.z-ch*18)*kx);cam.fov=62+Math.abs(G.v)*.3}
+  else{const cv=CAMS[cm===5?0:cm]||CAMS[0],kx=Math.min(1,Math.abs(hh)/.6);cam.position.set(G.x*.55*(1-kx)+(G.x-sh*cv[1])*kx,cv[0],(G.z+cv[1])*(1-kx)+(G.z+ch*cv[1])*kx);cam.lookAt((G.x*.7+sh*9)*(1-kx)+(G.x+sh*18)*kx,1.6,(G.z-18)*(1-kx)+(G.z-ch*18)*kx);{const tf=58+Math.min(Math.abs(G.v),70)*.2;cam.fov+=(tf-cam.fov)*Math.min(1,dt*4)}const cvt=CARS[S.sel].top||40;camRoll+=((cl(ang,-110,110)/110)*.045*Math.min(1,Math.abs(G.v)/30)-camRoll)*Math.min(1,dt*5);cam.rotateZ(-camRoll)}
   cam.updateProjectionMatrix()}
+ SL.style.opacity=(G.on&&!G.paused)?Math.min(.5,Math.max(0,(Math.abs(G.v)-35)/45)):0;
  sun.position.set(G.x-18,38,G.z+12);sun.target.position.set(G.x,0,G.z-8);
  R.render(sc,cam)}
 requestAnimationFrame(loop);
