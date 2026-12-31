@@ -157,6 +157,7 @@ const WT=(()=>{const c=document.createElement('canvas');c.width=c.height=32;cons
 const ROADT=new THREE.Texture();{const im=new Image();im.onload=()=>{ROADT.image=im;ROADT.needsUpdate=true};im.src='data:image/jpeg;base64,'+ROADB;ROADT.wrapS=ROADT.wrapT=THREE.RepeatWrapping;ROADT.repeat.set(4.8,13);ROADT.encoding=THREE.sRGBEncoding;ROADT.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy())}
 const roadMat=new THREE.MeshStandardMaterial({map:ROADT,roughness:.6,metalness:.05});roadMat.color.setScalar(3.2);
 const SEG=50,N=10,segs=[];
+const BBT=[['DUBAI DRIVE','Free 3D Car Game','#0d5c3a','#ffd23c'],['GAMES ROAD KING','Play Free on Your Phone','#1d3a8a','#ffffff'],['GO FASTER','Near Miss = Bonus Coins','#9b1c1c','#ffe08a'],['NEW CARS','Unlock in the Garage','#3b1d6e','#7ff0e0']].map(([a,b,bg,fg])=>{const c=document.createElement('canvas');c.width=512;c.height=192;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,512,192);x.strokeStyle=fg;x.lineWidth=8;x.strokeRect(8,8,496,176);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';x.font='bold 64px sans-serif';x.fillText(a,256,76);x.font='bold 34px sans-serif';x.fillText(b,256,140);const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;return tx});
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,245,210,1)');g.addColorStop(.22,'rgba(255,205,125,.6)');g.addColorStop(1,'rgba(255,170,80,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const glowMat=new THREE.SpriteMaterial({map:GLOW,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true});
 const poolMat=new THREE.MeshBasicMaterial({map:GLOW,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.5});
@@ -258,6 +259,10 @@ for(let i=0;i<N;i++){const g=new THREE.Group(),gC=new THREE.Group(),gD=new THREE
   [-1,1].forEach(sd=>{const r=new THREE.Mesh(new THREE.BoxGeometry(.16,.42,SEG),rm);r.position.set(sd*8.55,.78,0);g.add(r);
    const w=new THREE.Mesh(new THREE.BoxGeometry(.34,.58,SEG),wm);w.position.set(sd*8.55,.29,0);g.add(w);
    const cb=new THREE.Mesh(new THREE.BoxGeometry(.7,.14,SEG),cm);cb.position.set(sd*7.9,.07,0);g.add(cb)})}
+ if(i%2===0){const bg=new THREE.Group(),sd=Math.random()<.5?-1:1,ti=BBT[(i/2|0)%BBT.length];
+  [-3.4,3.4].forEach(px=>{const po=new THREE.Mesh(new THREE.BoxGeometry(.4,7.5,.4),M(0x666b73,0x15171a));po.position.set(px,3.75,0);bg.add(po)});
+  const pn=new THREE.Mesh(new THREE.PlaneGeometry(9,3.4),new THREE.MeshBasicMaterial({map:ti,side:THREE.DoubleSide}));pn.position.y=8.4;bg.add(pn);
+  bg.position.set(sd*17,0,-8);bg.rotation.y=sd*.35;bg.visible=false;g.add(bg);g.userData.bb=bg}
  g.position.z=-i*SEG+SEG;sc.add(g);segs.push(g)}
 // Burj Khalifa style landmark
 const burj=new THREE.Group();{let y=0;[[7,5.5,60],[5.5,4,50],[4,2.8,45],[2.8,1.6,40],[1.6,.15,60]].forEach(([a,b,h])=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(b,a,h,6),M(0xaec6e0,0x203050));m.position.y=y+h/2;y+=h;burj.add(m)});}
@@ -459,7 +464,7 @@ const CLOUDS=(()=>{try{const c=document.createElement('canvas');c.width=1280;c.h
   x.fillStyle='#d3dae6';x.beginPath();x.ellipse(cx,cy-r*.05,r*1.7,r*.2,0,0,7);x.fill()}
  cl(930,250,150);cl(250,170,85);cl(520,120,60);cl(1130,95,55);cl(120,300,70);cl(640,290,75);
  return c.toDataURL('image/png')}catch(e){return null}})();
-function retheme(sg,z){if(sg.userData.crk)sg.userData.crk.visible=z===4;const nt=(STAGES[curSt()]||{}).night?WTN:null;sg.userData.bl.forEach(e=>{e.z=z;if(VIL()){vilBld(e,sg);return}restoreB(e);[e.b,e.top&&e.top.m].forEach(m=>{if(m&&m.material.emissiveMap!==nt){m.material.emissiveMap=nt;m.material.emissive.copy(L(nt?0xffffff:0x1a1a2a));m.material.needsUpdate=true}});if(e.ty!==2){const sy=[1,.28,1.15,1.4,.45][z],hh=e.h*sy;
+function retheme(sg,z){if(sg.userData.bb){const dd=Math.max(0,-sg.position.z+ZOFF);sg.userData.bb.visible=dd>=1500&&dd<3500}if(sg.userData.crk)sg.userData.crk.visible=z===4;const nt=(STAGES[curSt()]||{}).night?WTN:null;sg.userData.bl.forEach(e=>{e.z=z;if(VIL()){vilBld(e,sg);return}restoreB(e);[e.b,e.top&&e.top.m].forEach(m=>{if(m&&m.material.emissiveMap!==nt){m.material.emissiveMap=nt;m.material.emissive.copy(L(nt?0xffffff:0x1a1a2a));m.material.needsUpdate=true}});if(e.ty!==2){const sy=[1,.28,1.15,1.4,.45][z],hh=e.h*sy;
  e.b.scale.y=sy;e.b.position.y=hh/2;e.b.material.map.repeat.set(e.w/8,hh/8);
  const col=L(z===1?0xf0d2a0:z===2?0x8fe8e0:z===3?0xaebfe0:z===4?0xe6c995:e.col);e.b.material.color.copy(col);
  e.dm.scale.set(e.w*.32,e.w*.26,e.w*.32);e.dm.position.set(e.bx,hh+e.w*.05,e.bz);
